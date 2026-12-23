@@ -1,0 +1,143 @@
+/* ------------------------------------------------------------------ *
+ * Email Scraper — motion & styling layer
+ * GPU-friendly (transform/opacity), all gated by prefers-reduced-motion.
+ * ------------------------------------------------------------------ */
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --enter: 280ms;
+  --exit: 150ms;
+  --micro: 150ms;
+}
+
+/* ---------- Screen state machine (crossfade + directional slide) ---- */
+.screen {
+  display: none;
+  opacity: 0;
+}
+.screen.is-active {
+  display: block;
+  opacity: 1;
+  animation: screen-in var(--enter) var(--ease-out) both;
+}
+.screen.is-leaving {
+  display: block;
+  animation: screen-out var(--exit) ease-in both;
+}
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes screen-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-12px); }
+}
+
+/* ---------- Upload dropzone ---------------------------------------- */
+.dropzone {
+  transition: transform var(--micro) var(--ease-out),
+              border-color var(--micro), background-color var(--micro),
+              box-shadow var(--micro);
+}
+.dropzone:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -12px rgba(79, 70, 229, 0.25); }
+.dropzone .dz-icon { transition: transform var(--micro) var(--ease-out); }
+.dropzone:hover .dz-icon { transform: translateY(-3px); }
+.dropzone.is-dragover {
+  border-color: #4f46e5;
+  background-color: #eef2ff;
+  transform: scale(1.015);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15), 0 18px 40px -16px rgba(79, 70, 229, 0.4);
+}
+.dropzone.is-dragover .dz-icon { animation: bounce-soft 0.6s var(--ease-out) infinite; }
+@keyframes bounce-soft {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+
+/* file chip pop-in */
+.file-chip.show { display: flex; animation: pop-in var(--enter) var(--ease-out) both; }
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Buttons / micro-interactions --------------------------- */
+.btn-primary:not(:disabled):hover { background-color: #4338ca; transform: translateY(-1px); }
+.btn-primary:not(:disabled):active { transform: scale(0.985); }
+.dl-btn:hover { filter: brightness(0.96); transform: translateY(-1px); }
+.dl-btn:active { transform: scale(0.97); }
+.dl-btn { transition: transform var(--micro) var(--ease-out), filter var(--micro); }
+
+/* ---------- Progress bar ------------------------------------------- */
+.progress-bar {
+  background: linear-gradient(90deg, #6366f1, #4f46e5);
+  background-size: 200% 100%;
+  transition: width 400ms var(--ease-out);
+  animation: bar-shimmer 1.6s linear infinite;
+}
+@keyframes bar-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: 0 0; }
+}
+
+/* pulsing status dot */
+.status-dot > span:first-child { animation: ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes ping {
+  75%, 100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* ---------- Results: cards + staggered rows + checkmark ------------ */
+.result-card {
+  opacity: 0;
+  transition: transform var(--micro) var(--ease-out), box-shadow var(--micro);
+}
+.result-card.reveal { animation: card-in 420ms var(--ease-out) both; }
+.result-card:nth-of-type(2).reveal { animation-delay: 90ms; }
+.result-card:hover { transform: translateY(-3px); box-shadow: 0 16px 38px -18px rgba(15, 23, 42, 0.25); }
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.preview thead th {
+  position: sticky; top: 0;
+  background: #f8fafc;
+  font-weight: 600; color: #475569;
+  padding: 6px 8px; white-space: nowrap;
+  border-bottom: 1px solid #e2e8f0;
+}
+.preview tbody td {
+  padding: 6px 8px; color: #334155;
+  border-bottom: 1px solid #f1f5f9;
+  max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.preview tbody tr { opacity: 0; }
+.preview tbody tr.row-in { animation: row-in 300ms var(--ease-out) both; }
+@keyframes row-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* animated checkmark draw */
+.check-path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+}
+.check-path.draw { animation: check-draw 500ms var(--ease-out) 120ms forwards; }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+
+/* count-up numbers keep stable width */
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* ---------- Reduced motion: collapse everything to simple fades ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .screen.is-active { animation: none; }
+  .result-card { opacity: 1; }
+  .preview tbody tr { opacity: 1; }
+  .check-path { stroke-dashoffset: 0; }
+}

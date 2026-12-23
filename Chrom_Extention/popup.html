@@ -1,0 +1,215 @@
+<!-- popup.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maps Lead Scraper</title>
+  <style>
+    :root {
+      --bg: #0f0f17;
+      --panel: #1a1a26;
+      --field: #14141e;
+      --border: #2a2a3a;
+      --text: #f4f4f8;
+      --muted: #9aa0b4;
+      --green: #21c25c;
+      --green-hi: #28d968;
+      --red: #e2453c;
+      --red-hi: #f25950;
+      --blue: #3b82f6;
+      --blue-hi: #2f6fe0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      width: 380px;
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .title { font-size: 16px; font-weight: 700; color: #fff; }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge.ready     { color: var(--muted); }
+    .badge.searching { color: #4dafff; border-color: #1f3a4a; }
+    .badge.scraping  { color: #ffce4d; border-color: #4a431f; }
+    .badge.done      { color: var(--green-hi); border-color: #1f4a31; }
+
+    /* --- Inputs --- */
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      background: var(--field);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus { border-color: var(--blue); }
+    .field input::placeholder { color: #5c627a; }
+
+    /* --- Buttons --- */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    button {
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    #scrapeBtn { background: var(--green); }
+    #scrapeBtn:not(:disabled):hover { background: var(--green-hi); }
+    #stopBtn { background: var(--red); }
+    #stopBtn:not(:disabled):hover { background: var(--red-hi); }
+
+    /* --- Status / counter --- */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .counter { color: var(--muted); font-size: 13px; }
+    .counter b { color: #fff; font-size: 15px; }
+
+    /* --- Results table --- */
+    .table-wrap {
+      max-height: 200px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #16161f;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      z-index: 1;
+    }
+    tbody td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    td a { color: #6ab0ff; text-decoration: none; }
+    td.empty {
+      color: var(--muted);
+      text-align: center;
+      font-style: italic;
+      padding: 16px;
+    }
+
+    /* --- Footer download --- */
+    .footer { margin-top: 12px; }
+    #csvBtn { background: var(--blue); }
+    #csvBtn:not(:disabled):hover { background: var(--blue-hi); }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="title">🗺️ Maps Lead Scraper</span>
+    <span id="statusBadge" class="badge ready">Ready</span>
+  </header>
+
+  <div class="field">
+    <label for="category">Business Category / Type</label>
+    <input id="category" type="text" placeholder="e.g. dentist, gym, cafe" autocomplete="off" />
+  </div>
+
+  <div class="field">
+    <label for="city">Target City</label>
+    <input id="city" type="text" placeholder="e.g. Pune" autocomplete="off" />
+  </div>
+
+  <div class="field">
+    <label for="count">Number of Leads to Collect</label>
+    <input id="count" type="number" min="1" max="200" value="20" />
+  </div>
+
+  <div class="actions">
+    <button id="scrapeBtn" disabled>▶ Scrape</button>
+    <button id="stopBtn" disabled>■ Stop</button>
+  </div>
+
+  <div class="statusbar">
+    <span class="counter">Leads Found: <b id="leadCount">0</b> / <span id="leadTarget">20</span></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Category</th>
+          <th>Address</th>
+          <th>Rating</th>
+          <th>Website</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody">
+        <tr><td class="empty" colspan="6">No leads yet — fill the fields and hit Scrape</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <button id="csvBtn" disabled>⬇ Download Excel</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

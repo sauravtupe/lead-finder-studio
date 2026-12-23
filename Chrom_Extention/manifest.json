@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Google Maps Lead Scraper",
+  "version": "1.1.0",
+  "description": "Search Google Maps by category + city and scrape business leads (name, phone, category, address, rating, website) to CSV.",
+  "permissions": ["activeTab", "storage", "scripting", "tabs"],
+  "host_permissions": ["*://www.google.com/maps/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Maps Lead Scraper"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.google.com/maps/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

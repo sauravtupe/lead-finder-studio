@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Scraper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: { brand: { 600: '#4f46e5', 700: '#4338ca' } },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="h-full bg-slate-50 text-slate-900 font-sans antialiased">
+  <div class="min-h-full flex flex-col">
+    <!-- Header -->
+    <header class="px-6 pt-8 pb-2 text-center">
+      <div class="inline-flex items-center gap-2.5 select-none">
+        <span class="grid place-items-center w-10 h-10 rounded-xl bg-brand-600 text-white shadow-md shadow-indigo-500/30">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </span>
+        <h1 class="text-2xl font-extrabold tracking-tight">Email Scraper</h1>
+      </div>
+      <p class="mt-2 text-sm text-slate-500">Upload a CSV or Excel file of leads — get back emails, sorted into found and not-found.</p>
+    </header>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 relative">
+
+      <!-- ============================ UPLOAD ============================ -->
+      <section id="screen-upload" class="screen is-active">
+        <form id="upload-form" class="mx-auto max-w-2xl">
+          <label id="dropzone" for="file-input"
+            class="dropzone group block cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 sm:p-14 text-center shadow-sm transition">
+            <input id="file-input" type="file" accept=".csv,.xlsx,.xls" class="sr-only" />
+            <span class="dz-icon mx-auto grid place-items-center w-16 h-16 rounded-2xl bg-indigo-50 text-brand-600">
+              <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+              </svg>
+            </span>
+            <p class="mt-5 text-lg font-semibold">Drag &amp; drop your file here</p>
+            <p class="mt-1 text-sm text-slate-500">or <span class="text-brand-600 font-medium underline-offset-2 group-hover:underline">browse files</span></p>
+            <p class="mt-4 text-xs text-slate-400">Accepted: .csv, .xlsx, .xls — must include a <code class="font-mono text-slate-500">website</code> column</p>
+          </label>
+
+          <!-- Selected file chip -->
+          <div id="file-chip" class="file-chip mt-4 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <span class="grid place-items-center w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 shrink-0">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" /></svg>
+            </span>
+            <div class="min-w-0 flex-1 text-left">
+              <p id="file-name" class="truncate text-sm font-medium"></p>
+              <p id="file-size" class="text-xs text-slate-400"></p>
+            </div>
+            <button type="button" id="file-clear" class="text-slate-400 hover:text-slate-700 transition" aria-label="Remove file">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+
+          <p id="upload-error" class="mt-3 hidden text-sm text-rose-600" role="alert"></p>
+
+          <button id="start-btn" type="submit" disabled
+            class="btn-primary mt-6 w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-indigo-500/30 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            Start scraping
+          </button>
+        </form>
+      </section>
+
+      <!-- ========================== PROCESSING ========================== -->
+      <section id="screen-processing" class="screen">
+        <div class="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 sm:p-10 shadow-sm">
+          <div class="flex items-center gap-3">
+            <span class="status-dot relative grid place-items-center w-3 h-3"><span class="absolute inline-flex h-full w-full rounded-full bg-brand-600 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-brand-600"></span></span>
+            <h2 class="text-lg font-semibold">Scraping websites…</h2>
+          </div>
+          <p class="mt-1 text-sm text-slate-500">Visiting each site and its contact page. This usually takes a minute or two.</p>
+
+          <!-- Progress bar -->
+          <div class="mt-7">
+            <div class="flex justify-between text-sm font-medium tabular-nums">
+              <span class="text-slate-500"><span id="p-done">0</span> / <span id="p-total">0</span> processed</span>
+              <span id="p-percent" class="text-brand-700">0%</span>
+            </div>
+            <div class="mt-2 h-3 w-full overflow-hidden rounded-full bg-slate-100">
+              <div id="progress-bar" class="progress-bar h-full w-0 rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- Live counts -->
+          <div class="mt-7 grid grid-cols-2 gap-4" aria-live="polite">
+            <div class="rounded-xl bg-emerald-50 px-4 py-4 text-center">
+              <p id="p-found" class="text-3xl font-bold tabular-nums text-emerald-600">0</p>
+              <p class="mt-0.5 text-xs font-medium text-emerald-700/80">emails found</p>
+            </div>
+            <div class="rounded-xl bg-amber-50 px-4 py-4 text-center">
+              <p id="p-failed" class="text-3xl font-bold tabular-nums text-amber-600">0</p>
+              <p class="mt-0.5 text-xs font-medium text-amber-700/80">no email yet</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== RESULTS ============================ -->
+      <section id="screen-results" class="screen">
+        <div class="text-center">
+          <h2 class="text-xl font-bold">Done! Here are your results</h2>
+          <p class="mt-1 text-sm text-slate-500">Processed <span id="r-total" class="font-semibold text-slate-700 tabular-nums">0</span> rows.</p>
+        </div>
+
+        <div class="mt-6 grid gap-5 md:grid-cols-2">
+          <!-- Successful card -->
+          <article id="card-success" class="result-card rounded-2xl border border-emerald-200 bg-white shadow-sm overflow-hidden">
+            <div class="flex items-center gap-3 border-b border-emerald-100 bg-emerald-50/60 px-5 py-4">
+              <span class="grid place-items-center w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600">
+                <svg id="check-anim" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path class="check-path" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+              </span>
+              <div>
+                <p class="text-sm font-medium text-emerald-700/80">Successful</p>
+                <p class="text-2xl font-bold tabular-nums text-emerald-700"><span id="r-success">0</span></p>
+              </div>
+            </div>
+            <div class="px-3 py-3 max-h-72 overflow-auto"><table class="preview w-full text-left text-xs"><thead></thead><tbody id="success-rows"></tbody></table></div>
+            <div class="px-5 py-4 border-t border-slate-100">
+              <button id="dl-success" class="dl-btn w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow transition flex items-center justify-center gap-2">
+                <svg class="dl-ic w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" /></svg>
+                <span class="dl-label">Download successful</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Unsuccessful card -->
+          <article id="card-failed" class="result-card rounded-2xl border border-amber-200 bg-white shadow-sm overflow-hidden">
+            <div class="flex items-center gap-3 border-b border-amber-100 bg-amber-50/60 px-5 py-4">
+              <span class="grid place-items-center w-10 h-10 rounded-xl bg-amber-100 text-amber-600">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+              </span>
+              <div>
+                <p class="text-sm font-medium text-amber-700/80">Unsuccessful</p>
+                <p class="text-2xl font-bold tabular-nums text-amber-700"><span id="r-failed">0</span></p>
+              </div>
+            </div>
+            <div class="px-3 py-3 max-h-72 overflow-auto"><table class="preview w-full text-left text-xs"><thead></thead><tbody id="failed-rows"></tbody></table></div>
+            <div class="px-5 py-4 border-t border-slate-100">
+              <button id="dl-failed" class="dl-btn w-full rounded-xl bg-amber-600 px-4 py-3 text-sm font-semibold text-white shadow transition flex items-center justify-center gap-2">
+                <svg class="dl-ic w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" /></svg>
+                <span class="dl-label">Download unsuccessful</span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="mt-8 text-center">
+          <button id="restart-btn" class="text-sm font-medium text-slate-500 hover:text-slate-800 transition">↺ Scrape another file</button>
+        </div>
+      </section>
+
+      <!-- confetti canvas -->
+      <canvas id="confetti" class="pointer-events-none fixed inset-0 z-50 hidden"></canvas>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400">Runs locally · your file never leaves your machine</footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
